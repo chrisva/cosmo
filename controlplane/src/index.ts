@@ -22,6 +22,7 @@ const {
   DB_TLS_CA,
   DEBUG_SQL,
   CLICKHOUSE_DSN,
+  GRAPH_FIELD_USAGE_LITE,
   AUTH_REDIRECT_URI,
   WEB_BASE_URL,
   AUTH_JWT_SECRET,
@@ -94,6 +95,7 @@ const options: BuildConfig = {
   allowedOrigins: ALLOWED_ORIGINS,
   production: process.env.NODE_ENV === 'production',
   clickhouseDsn: CLICKHOUSE_DSN,
+  graphFieldUsageLite: GRAPH_FIELD_USAGE_LITE,
   prometheus: {
     enabled: PROMETHEUS_ENABLED,
     path: PROMETHEUS_HTTP_PATH,

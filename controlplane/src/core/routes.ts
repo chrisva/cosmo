@@ -36,6 +36,7 @@ export interface RouterOptions {
   keycloakRealm: string;
   keycloakApiUrl: string;
   chClient?: ClickHouseClient;
+  graphFieldUsageLite?: boolean;
   logger: pino.Logger;
   keycloakClient: Keycloak;
   platformWebhooks: IPlatformWebhookService;

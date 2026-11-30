@@ -87,9 +87,11 @@ export const SetupTest = async function ({
   setupBilling,
   organizationId,
   enableSplitConfigLoadingByDefault = true,
+  graphFieldUsageLite,
 }: {
   dbname: string;
   chClient?: ClickHouseClient;
+  graphFieldUsageLite?: boolean;
   enableMultiUsers?: boolean;
   createScimKey?: boolean;
   enabledFeatures?: FeatureIds[];
@@ -162,6 +164,7 @@ export const SetupTest = async function ({
   await server.register(fastifyConnectPlugin, {
     routes: routes({
       chClient,
+      graphFieldUsageLite,
       db: server.db,
       logger: pino(),
       authenticator,

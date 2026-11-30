@@ -119,6 +119,14 @@ export const envVariables = z
      * Clickhouse
      */
     CLICKHOUSE_DSN: z.string(),
+    /**
+     * Makes GetGraphFieldUsage return only which fields were used, from the daily usage table, instead of
+     * request counts from the 5 minute table. Much cheaper on graphs with a lot of traffic.
+     */
+    GRAPH_FIELD_USAGE_LITE: z
+      .string()
+      .transform((val) => val === 'true')
+      .optional(),
 
     /**
      * Webhooks

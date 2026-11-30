@@ -432,6 +432,63 @@ describe('GetGraphFieldUsage', () => {
     expect(response.dateRange?.end).toBe(end.toISOString());
   });
 
+  test('Should return only which fields were used, from the daily table, with GRAPH_FIELD_USAGE_LITE', async (testContext) => {
+    const { client, server, users } = await SetupTest({ dbname, chClient, graphFieldUsageLite: true });
+    testContext.onTestFinished(() => server.close());
+
+    const { fedGraphName, graphId } = await createGraph(client);
+    vi.mocked(chClient.queryPromise).mockResolvedValue([{ typeName: 'Query', fieldName: 'employees' }]);
+
+    const response = await client.getGraphFieldUsage({
+      federatedGraphName: fedGraphName,
+      namespace: DEFAULT_NAMESPACE,
+    });
+
+    expect(response.response?.code).toBe(EnumStatusCode.OK);
+    expect(response.usedOnly).toBe(true);
+    expect(response.fields).toHaveLength(1);
+    expect(response.fields[0]?.typeName).toBe('Query');
+    expect(response.fields[0]?.fieldName).toBe('employees');
+    expect(response.fields[0]?.requestCount).toBe(BigInt(0));
+    expect(response.fields[0]?.subgraphs).toEqual([]);
+
+    const { query, params } = readQuery(chClient);
+    expect(params?.organizationId).toBe(users.adminAliceCompanyA.organizationId);
+    expect(params?.federatedGraphId).toBe(graphId);
+    for (const fragment of [
+      'SELECT DISTINCT',
+      'ARRAY JOIN arrayDistinct(TypeNames)',
+      'toStartOfDay(toDateTime({startDate:UInt32})) AS startDate',
+      'IsArgument = false',
+      'IsInput = false',
+      'IsIndirectFieldUsage = false',
+      'IsNull = false',
+    ]) {
+      expect(query).toContain(fragment);
+    }
+    expect(query).toMatch(/\.gql_metrics_schema_usage_lite_1d_90d\s/);
+
+    // The daily table only has whole days, so the returned window starts at midnight UTC.
+    const start = new Date(response.dateRange!.start);
+    expect(start.getTime()).toBe(Math.floor(readWindow(chClient).start / 86_400) * 86_400 * 1000);
+  });
+
+  test('Should not set usedOnly without GRAPH_FIELD_USAGE_LITE', async (testContext) => {
+    const { client, server } = await SetupTest({ dbname, chClient });
+    testContext.onTestFinished(() => server.close());
+
+    const { fedGraphName } = await createGraph(client);
+    vi.mocked(chClient.queryPromise).mockResolvedValue([]);
+
+    const response = await client.getGraphFieldUsage({
+      federatedGraphName: fedGraphName,
+      namespace: DEFAULT_NAMESPACE,
+    });
+
+    expect(response.response?.code).toBe(EnumStatusCode.OK);
+    expect(response.usedOnly).toBe(false);
+  });
+
   test('Should query from the exact start of the date range, not the start of its time bucket', async (testContext) => {
     const { client, server } = await SetupTest({ dbname, chClient });
     testContext.onTestFinished(() => server.close());

@@ -2412,6 +2412,9 @@ message GetGraphFieldUsageResponse {
   repeated Field fields = 2; // only fields that were used in the window, in no defined order
   optional DateRange dateRange = 3; // the window that was queried, after the analytics retention limit
   optional int32 analyticsRetentionInDays = 4; // the longest window the organization's plan allows
+  // true when the control plane runs with GRAPH_FIELD_USAGE_LITE: fields only lists what was used, read from daily data,
+  // so requestCount is 0, subgraphs is empty and the window starts at midnight UTC
+  optional bool usedOnly = 5;
 }
 
 message CreateNamespaceRequest {

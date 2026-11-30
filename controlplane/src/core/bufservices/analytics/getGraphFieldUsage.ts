@@ -85,6 +85,28 @@ export function getGraphFieldUsage(
     const parsedDateRange = isoDateRangeToTimestamps(validatedDateRange, range);
     const [startTimestamp, endTimestamp] = getDateRange(parsedDateRange);
 
+    if (opts.graphFieldUsageLite) {
+      const usedFields = await usageRepo.getUsedGraphFields({
+        organizationId: authContext.organizationId,
+        federatedGraphId: graph.id,
+        dateRange: { start: startTimestamp, end: endTimestamp },
+      });
+      const startOfDay = Math.floor(startTimestamp / 86_400) * 86_400;
+
+      return {
+        response: {
+          code: EnumStatusCode.OK,
+        },
+        fields: usedFields.map((field) => ({ ...field, requestCount: BigInt(0), subgraphs: [] })),
+        dateRange: {
+          start: new Date(startOfDay * 1000).toISOString(),
+          end: new Date(endTimestamp * 1000).toISOString(),
+        },
+        analyticsRetentionInDays,
+        usedOnly: true,
+      };
+    }
+
     const fieldsData = await usageRepo.getGraphFieldUsage({
       organizationId: authContext.organizationId,
       federatedGraphId: graph.id,
@@ -125,6 +147,7 @@ export function getGraphFieldUsage(
         end: new Date(endTimestamp * 1000).toISOString(),
       },
       analyticsRetentionInDays,
+      usedOnly: false,
     };
   });
 }

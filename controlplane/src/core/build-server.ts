@@ -94,6 +94,7 @@ export interface BuildConfig {
   debugSQL?: boolean;
   production?: boolean;
   clickhouseDsn?: string;
+  graphFieldUsageLite?: boolean;
   keycloak: {
     loginRealm: string;
     realm: string;
@@ -655,6 +656,7 @@ export default async function build(opts: BuildConfig) {
       keycloakRealm: opts.keycloak.realm,
       keycloakApiUrl: opts.keycloak.apiUrl,
       chClient: fastify.ch,
+      graphFieldUsageLite: opts.graphFieldUsageLite,
       authenticator,
       authorizer,
       keycloakClient,

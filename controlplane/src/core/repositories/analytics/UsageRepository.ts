@@ -285,6 +285,45 @@ export class UsageRepository {
     }));
   }
 
+  // The fields getGraphFieldUsage would return, but only whether they were used, from the daily table. It has one row
+  // per day instead of one per 5 minutes, so it reads a fraction of the rows. Its days start at midnight UTC.
+  public async getUsedGraphFields({
+    organizationId,
+    federatedGraphId,
+    dateRange,
+  }: {
+    organizationId: string;
+    federatedGraphId: string;
+    dateRange: DateRange<number>;
+  }): Promise<{ typeName: string; fieldName: string }[]> {
+    const query = `
+      WITH
+        toStartOfDay(toDateTime({startDate:UInt32})) AS startDate,
+        toDateTime({endDate:UInt32}) AS endDate
+      SELECT DISTINCT
+        TypeName AS typeName,
+        FieldName AS fieldName
+      FROM ${this.client.database}.gql_metrics_schema_usage_lite_1d_90d
+      ARRAY JOIN arrayDistinct(TypeNames) AS TypeName
+      WHERE Timestamp >= startDate AND Timestamp <= endDate
+        AND OrganizationID = {organizationId:String}
+        AND FederatedGraphID = {federatedGraphId:String}
+        AND IsArgument = false
+        AND IsInput = false
+        AND IsIndirectFieldUsage = false
+        AND IsNull = false
+    `;
+
+    const res = await this.client.queryPromise<{ typeName: string; fieldName: string }>(query, {
+      startDate: dateRange.start,
+      endDate: dateRange.end,
+      organizationId,
+      federatedGraphId,
+    });
+
+    return Array.isArray(res) ? res : [];
+  }
+
   public async getUsedFieldPaths({
     organizationId,
     federatedGraphId,
